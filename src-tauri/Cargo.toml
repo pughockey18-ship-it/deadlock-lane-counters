@@ -1,6 +1,6 @@
 [package]
 name = "lane-counters"
-version = "0.3.0"
+version = "0.4.0"
 description = "Lane counter items for Deadlock"
 edition = "2021"
 
@@ -20,7 +20,7 @@ serde_json = "1"
 
 # Windows only: hand keyboard focus back to the game after the overlay is used.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Graphics_Gdi", "Win32_UI_WindowsAndMessaging"] }
 
 # Keep the .exe small.
 [profile.release]

@@ -487,11 +487,21 @@ function settingsView() {
       h(
         "p",
         {},
-        "Press ", h("kbd", {}, "Ctrl"), " + ", h("kbd", {}, "Shift"), " + ", h("kbd", {}, "D"),
-        " in a match, type your lane opponents (Enter after each, Enter again to show counters). The overlay then lets clicks through to the game and hides itself.",
+        "Press ", h("kbd", {}, "Ctrl"), " + ", h("kbd", {}, "Tab"),
+        " in a match, type your lane opponents (Enter after each, Enter again to show counters).",
       ),
-      h("p", { class: "hint" }, "Deadlock must be in borderless windowed mode for the overlay to show over it. Drag the overlay's top bar to move it."),
-      h("label", { class: "inline-field" }, "Overlay hides after", overlaySelect),
+      h(
+        "p",
+        { class: "hint" },
+        "Fullscreen Deadlock: the panel opens on your desktop and the counters stay up; Ctrl+Tab (or Enter/Esc) puts you back in the game. " +
+          "Borderless Deadlock: the panel floats over the game, lets clicks through and hides itself after the time below.",
+      ),
+      h(
+        "p",
+        { class: "hint" },
+        "Ctrl+Tab only belongs to this app while a fullscreen game or the panel is in front, so it still switches browser tabs. Ctrl+Shift+D always works as a backup.",
+      ),
+      h("label", { class: "inline-field" }, "Overlay hides after (borderless)", overlaySelect),
       h("p", { class: "hint" }, "Closing this window keeps the app running in the tray."),
     ),
     h("p", { class: "footnote" }, "Match data from deadlock-api.com, a community project. Not affiliated with or endorsed by Valve."),

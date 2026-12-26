@@ -5,22 +5,25 @@ A small Windows desktop app that shows **what high-rank players buy against your
 - **Counters tab**: pick your hero and your lane opponent(s) and see counter buys and underrated items.
 - **Builds tab**: top published in-game builds for your hero, ranked by win rate at your chosen rank.
 - **Settings**: Steam ID for auto-detect, rank floor (default **Phantom+**), how many days of matches to use.
-- **In-game overlay (Ctrl+Shift+D)**: no alt-tabbing. See below.
+- **In-game panel (Ctrl+Tab)**: one key in, the same key back. See below.
 - Left-click the tray icon to open the full app. Closing a window keeps the app in the tray. Use **Quit** in the tray menu to exit.
 
-## In-game overlay
+## In-game panel (Ctrl+Tab)
 
-1. In Deadlock, set the display mode to **borderless windowed**. Windows can't draw anything over exclusive fullscreen.
-2. When the match starts, press **Ctrl+Shift+D**. A small panel appears and takes the keyboard.
-3. Type your lane opponent and press **Enter**. Add a second one the same way if it's a duo lane. If auto-detect found your match, press **1–6** to pick from the enemy team instead.
-4. Press **Enter** on the empty box to show the counter items.
-5. The panel then lets mouse clicks pass through to the game, gives the game the keyboard back, and hides itself after 60 seconds (change this in Settings), or sooner if you press Ctrl+Shift+D.
+1. When the match starts, press **Ctrl+Tab**. A small panel opens and takes the keyboard.
+2. Type your lane opponent and press **Enter**. Add a second one the same way if it's a duo lane. If auto-detect found your match, press **1–6** to pick from the enemy team instead.
+3. Press **Enter** on the empty box to show the counter items.
+
+What happens next depends on Deadlock's **Window Mode** (detected automatically):
+
+- **Fullscreen** (best performance): Windows can't draw anything over an exclusive-fullscreen game, so the game minimizes while the panel is open. The counters stay up until you press **Ctrl+Tab** (or Enter or Esc), which restores Deadlock and puts you back in.
+- **Borderless Window**: the panel floats over the game. After the counters show, it lets mouse clicks pass through, gives the game the keyboard back, and hides itself after 60 seconds (change this in Settings).
+
+Ctrl+Tab only belongs to the app while a fullscreen window (the game) or the panel is in front, so it still switches tabs in your browser. **Ctrl+Shift+D** does the same thing and always works, as a backup.
 
 Other keys: **Tab** switches to setting your own hero, **Backspace** removes the last opponent, and **Esc** closes the panel. Drag the panel's top bar to move it, and it remembers the spot.
 
-The overlay is an ordinary window that stays on top. It doesn't hook into or read anything from the game.
-
-Data comes from the community-run [Deadlock API](https://api.deadlock-api.com/docs). It isn't made or endorsed by Valve. The app never touches the game or your Steam account.
+The panel is an ordinary window. It doesn't hook into or read anything from the game.
 
 ## Download
 

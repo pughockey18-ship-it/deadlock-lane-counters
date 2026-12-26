@@ -1,14 +1,17 @@
 // In-game overlay. Keyboard first, so you never need the mouse in a match:
 //
-//   Ctrl+Shift+D   open it (it takes the keyboard)
+//   Ctrl+Tab       open it (it takes the keyboard). Ctrl+Shift+D also works.
 //   type + Enter   add a lane opponent (up to 2). With a detected match: 1-6 picks an enemy
 //   Enter          (empty box) show counter items
 //   Tab            switch between "lane opponents" and "your hero"
 //   Backspace      (empty box) remove the last opponent
 //   Esc            close
 //
-// Once results show, the window lets clicks through, hands focus back to the
-// game and hides itself after the time set in Settings (default 60 s).
+// Once results show:
+//   borderless game: the window lets clicks through, hands focus back to the
+//     game and hides itself after the time set in Settings (default 60 s).
+//   exclusive fullscreen (the game minimized): the counters stay up; Ctrl+Tab,
+//     Esc or Enter puts you straight back into the game.
 
 import { createContext, type AppContext } from "../src/core/context.ts";
 import { getLaneCounters, type CounterItem, type LaneCounterResult } from "../src/core/laneCounters.ts";
@@ -38,16 +41,18 @@ let detected: DetectedMatch | undefined;
 let result: LaneCounterResult | undefined;
 let errorText = "";
 let hideAt = 0;
+/** The game is in exclusive fullscreen: we're on the desktop, not over the game. */
+let fullscreenGame = false;
 let timer: ReturnType<typeof setInterval> | undefined;
 
 /* --------------------------- Tauri bridge --------------------------- */
 
 const inTauri = "__TAURI_INTERNALS__" in window;
 
-async function call(command: "overlay_passive" | "overlay_hide" | "open_main_window") {
-  if (!inTauri) return;
+async function call(command: "overlay_passive" | "overlay_hide" | "open_main_window"): Promise<unknown> {
+  if (!inTauri) return undefined;
   const { invoke } = await import("@tauri-apps/api/core");
-  await invoke(command).catch((e) => console.warn(command, e));
+  return invoke(command).catch((e) => console.warn(command, e));
 }
 
 async function restorePosition() {
@@ -111,6 +116,8 @@ function suggestions(): Hero[] {
 function resetForNewMatch() {
   clearInterval(timer);
   mode = "pick";
+  fullscreenGame = false;
+  hideAt = 0;
   editing = settings.lastHeroId === undefined ? "hero" : "opponents";
   query = "";
   highlight = 0;
@@ -174,9 +181,15 @@ async function showCounters() {
     mode = "error";
   }
   render();
-  // Hand the game its keyboard and mouse back; the overlay just floats now.
-  await call("overlay_passive");
-  startCountdown();
+  // Borderless: hand the game its keyboard and mouse back and float over it.
+  // Exclusive fullscreen: the game is minimized, so keep the counters up until the player goes back.
+  fullscreenGame = (await call("overlay_passive")) === "fullscreen";
+  if (fullscreenGame) {
+    hideAt = 0;
+    render();
+  } else {
+    startCountdown();
+  }
 }
 
 function startCountdown() {
@@ -210,7 +223,10 @@ function updateCountdown() {
 
 window.addEventListener("keydown", (ev) => {
   if (mode !== "pick") {
-    if (ev.key === "Escape") void call("overlay_hide");
+    if (ev.key === "Escape" || (fullscreenGame && ev.key === "Enter")) {
+      ev.preventDefault();
+      void call("overlay_hide"); // also restores the game
+    }
     return;
   }
   const list = suggestions();
@@ -393,7 +409,15 @@ function footer() {
     "div",
     { class: "ov-foot" },
     hideAt ? h("div", { class: "countdown" }, h("span", {})) : null,
-    h("div", { class: "ov-help" }, hideAt ? "Hides automatically · Ctrl+Shift+D to close now" : "Ctrl+Shift+D to close"),
+    h(
+      "div",
+      { class: "ov-help" },
+      fullscreenGame
+        ? "Ctrl+Tab, Enter or Esc: back into the game"
+        : hideAt
+          ? "Hides automatically · Ctrl+Tab to close now"
+          : "Ctrl+Tab to close",
+    ),
   );
 }
 
