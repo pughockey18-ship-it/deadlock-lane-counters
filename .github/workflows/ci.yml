@@ -12,6 +12,19 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      rank:
+        description: "Rank floor for the live check (e.g. Eternus, Ascendant, Phantom)"
+        default: ""
+      days:
+        description: "Days of matches for the live check"
+        default: ""
+      hero:
+        description: "Hero to test (blank = most played)"
+        default: ""
+      opponent:
+        description: "Lane opponent to test (blank = most common)"
+        default: ""
   schedule:
     - cron: "17 14 * * 1" # Mondays 14:17 UTC
 
@@ -19,7 +32,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Manual runs (data experiments) don't cancel each other or the push runs.
+  group: ci-${{ github.ref }}-${{ github.event_name == 'workflow_dispatch' && github.run_id || 'auto' }}
   cancel-in-progress: true
 
 jobs:
@@ -49,9 +63,20 @@ jobs:
       - run: npm ci
       - name: Check every API call against the real API
         shell: bash
+        # Inputs go through env vars, never straight into the script.
+        env:
+          CHECK_RANK: ${{ inputs.rank }}
+          CHECK_DAYS: ${{ inputs.days }}
+          CHECK_HERO: ${{ inputs.hero }}
+          CHECK_OPPONENT: ${{ inputs.opponent }}
         run: |
           set -o pipefail
-          npm run -s check | tee check.txt
+          args=()
+          [ -n "$CHECK_RANK" ] && args+=(--rank "$CHECK_RANK")
+          [ -n "$CHECK_DAYS" ] && args+=(--days "$CHECK_DAYS")
+          [ -n "$CHECK_HERO" ] && args+=(--hero "$CHECK_HERO")
+          [ -n "$CHECK_OPPONENT" ] && args+=(--opponent "$CHECK_OPPONENT")
+          npm run -s check -- "${args[@]}" | tee check.txt
       - name: Add the results to the run summary
         if: always()
         shell: bash
@@ -60,7 +85,8 @@ jobs:
 
   windows-build:
     name: Windows installer
-    if: github.event_name != 'schedule'
+    # Only for real code changes, not the weekly or manual data checks.
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
     needs: test
     runs-on: windows-latest
     steps:
