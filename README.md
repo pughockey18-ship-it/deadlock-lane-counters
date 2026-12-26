@@ -18,7 +18,7 @@ Get the latest `-setup.exe` from the **Releases** page and run it. Nothing else 
 GitHub Actions does the work, so no build tools are needed on your PC:
 
 - **CI** runs on every push and every Monday. It runs the offline tests, runs the **live API check** against the real Deadlock API (results show in each run's summary), and builds the Windows installer.
-- **Release** runs when a version tag like `v0.1.0` is pushed. It builds the installer and publishes it on the Releases page.
+- **Release** builds the installer and publishes it on the Releases page, where it stays (unlike the 30-day CI downloads). Start it from the **Actions** tab: pick **Release**, click **Run workflow**, and enter the version (for example `0.1.1`, matching `version` in `src-tauri/tauri.conf.json`). Pushing a tag like `v0.1.1` works too.
 
 ## Building it yourself (optional)
 

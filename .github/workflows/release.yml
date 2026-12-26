@@ -1,11 +1,18 @@
-# Pushing a version tag (for example v0.1.0) builds the Windows installer and
-# publishes it on the repository's Releases page, where anyone can download it.
+# Builds the Windows installer and publishes it on the repository's Releases page.
+# Start it from the Actions tab ("Release" > "Run workflow") with a version like 0.1.0,
+# or by pushing a tag like v0.1.0. The version must match "version" in
+# src-tauri/tauri.conf.json, which names the installer file.
 
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, without the v (e.g. 0.1.0)"
+        required: true
 
 permissions:
   contents: write
@@ -29,8 +36,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: ${{ github.ref_name }}
-          releaseName: "Lane Counters ${{ github.ref_name }}"
+          tagName: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
+          releaseName: ${{ github.event_name == 'workflow_dispatch' && format('Lane Counters v{0}', inputs.version) || format('Lane Counters {0}', github.ref_name) }}
           releaseBody: |
             Windows installer for Lane Counters.
 
