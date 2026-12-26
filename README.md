@@ -105,7 +105,7 @@ Not verified yet: whether the in-game search accepts a build id directly, or onl
 
 ```
 ui/                    The app window (TypeScript + CSS, no framework)
-src-tauri/             Native shell (Rust): window, tray icon, Ctrl+Shift+D hotkey
+src-tauri/             Native shell (Rust): windows, tray icon, Ctrl+Tab and Ctrl+Shift+D hotkeys, fullscreen detection
 ```
 
 ```
