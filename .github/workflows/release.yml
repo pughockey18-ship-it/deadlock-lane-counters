@@ -32,11 +32,21 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
       - run: npm ci
+      # The update-signing key (repo Settings > Secrets and variables > Actions).
+      # A pasted secret often ends with a line break, which the key reader rejects,
+      # so strip all whitespace before use. The value stays masked in logs.
+      - name: Prepare the update-signing key
+        shell: bash
+        env:
+          RAW_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+        run: |
+          key="$(printf '%s' "$RAW_KEY" | tr -d '[:space:]')"
+          if [ -z "$key" ]; then echo "::error::TAURI_SIGNING_PRIVATE_KEY secret is missing"; exit 1; fi
+          echo "::add-mask::$key"
+          echo "TAURI_SIGNING_PRIVATE_KEY=$key" >> "$GITHUB_ENV"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # Signs the update so installed apps accept it (set in repo Settings > Secrets and variables > Actions).
-          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
         with:
           tagName: ${{ github.event_name == 'workflow_dispatch' && format('v{0}', inputs.version) || github.ref_name }}
