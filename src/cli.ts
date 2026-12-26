@@ -6,7 +6,7 @@
 //   npm run cli -- builds Infernus
 //   npm run cli -- live 76561198000000000
 //
-// Options: --rank <name> (default Eternus), --badge <n>, --days <n> (default 30),
+// Options: --rank <name> (default Phantom), --badge <n>, --days <n> (default 30),
 //          --min <n> (sample-size cut), --limit <n>, --lane-phase (items bought in the
 //          first 15 minutes only), --json (raw output).
 

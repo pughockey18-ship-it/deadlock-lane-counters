@@ -139,7 +139,7 @@ function laneRoutes(log: string[]) {
 test("lane counters: pick lift finds counter buys, win delta finds underrated items, small samples dropped", async () => {
   const log: string[] = [];
   const ctx = await createContext({ fetch: laneRoutes(log), sleep: noSleep });
-  assert.equal(ctx.minBadge, 111);
+  assert.equal(ctx.minBadge, 91); // Phantom+ by default
   const r = await getLaneCounters(ctx, "Infernus", ["Seven"]);
 
   assert.equal(r.heroMatches, 10000);
@@ -162,9 +162,9 @@ test("lane counters: pick lift finds counter buys, win delta finds underrated it
   // Healing Rite: only 5 purchases vs lane -> cut.
   assert.ok(!r.all.some((i) => i.itemId === 104));
 
-  // Every analytics request was filtered to Eternus and ranked.
+  // Every analytics request was filtered to Phantom+ and ranked.
   for (const line of log.filter((l) => l.startsWith("/v1/analytics"))) {
-    assert.match(line, /min_average_badge=111/);
+    assert.match(line, /min_average_badge=91/);
     assert.match(line, /match_mode=ranked/);
   }
 });

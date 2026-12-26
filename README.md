@@ -4,7 +4,7 @@ A small Windows desktop app that shows **what high-rank players buy against your
 
 - **Counters tab**: pick your hero and your lane opponent(s) and see counter buys and underrated items.
 - **Builds tab**: top published in-game builds for your hero, ranked by win rate at your chosen rank.
-- **Settings**: Steam ID for auto-detect, rank floor, how many days of matches to use.
+- **Settings**: Steam ID for auto-detect, rank floor (default **Phantom+**), how many days of matches to use.
 - **Ctrl+Shift+D** shows or hides the window from anywhere. Closing the window keeps it in the tray. Use **Quit** in the tray menu to exit.
 
 Data comes from the community-run [Deadlock API](https://api.deadlock-api.com/docs). It isn't made or endorsed by Valve. The app never touches the game or your Steam account.
@@ -106,6 +106,8 @@ test/                  Offline tests (including tests of the live check itself)
 ```
 
 ## Known limits
+
+- **Why Phantom+ and not Eternus by default:** Eternus games are rare (about 0.7% of matches). In a December 2026 test of Lash vs Paradox over 30 days, there were 330 same-lane games at Eternus, 1,438 at Ascendant+, 4,607 at Phantom+ and 7,590 at Oracle+. Phantom+ and Oracle+ found the same counter items (Spellbreaker, Debuff Reducer, Restorative Shot), while Eternus alone was too thin to show more than one. You can still pick Eternus in Settings. The app warns when a matchup has under 1,000 lane games.
 
 - Live match detection only sees the top ~200 games being played, and it doesn't include lanes. You pick your lane opponents from the enemy team.
 - At Eternus, rare matchups can have small samples. Use `--rank` or `--days` to widen them.

@@ -28,6 +28,9 @@ let pickerQuery = "";
 
 /* ------------------------------- data ------------------------------- */
 
+/** Below this many same-lane games, counter results are shown with a warning. */
+const THIN_SAMPLE = 1000;
+
 // In dev, "?mock" in the URL swaps the real API for fake data (used to test the UI offline).
 let mockFetch: typeof fetch | undefined;
 if (import.meta.env.DEV && new URLSearchParams(location.search).has("mock")) {
@@ -309,6 +312,13 @@ function countersView() {
         `${r.heroName}: ${r.heroMatches.toLocaleString()} matches at ${settings.minRank}+ (${pct(r.heroWinRate)} win). `,
         ...r.opponents.map((o) => `vs ${o.enemyName} in lane: ${o.laneMatches.toLocaleString()} (${pct(o.laneWinRate)}). `),
       ),
+      Math.min(...r.opponents.map((o) => o.laneMatches)) < THIN_SAMPLE
+        ? h(
+            "div",
+            { class: "warning" },
+            `Only ${Math.min(...r.opponents.map((o) => o.laneMatches)).toLocaleString()} games in this lane matchup, so results are rough. A lower rank floor or more days in Settings gives more data.`,
+          )
+        : null,
       h("h2", {}, "Counter buys"),
       h("p", { class: "hint" }, "What top players buy more often in this lane than they usually do."),
       r.counterBuys.length

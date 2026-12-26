@@ -42,6 +42,7 @@ export const ITEMS = [
 ];
 
 export const RANKS = [
+  { tier: 9, name: "Phantom", color: "#fff", images: {} },
   { tier: 10, name: "Ascendant", color: "#fff", images: {} },
   { tier: 11, name: "Eternus", color: "#fff", images: {} },
 ];

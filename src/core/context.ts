@@ -3,14 +3,14 @@
 import { DeadlockApiClient, type ClientOptions } from "../api/client.ts";
 import { getHeroes, getRanks, getShopItems } from "../api/endpoints.ts";
 import type { Hero, MatchFilters, Rank, UpgradeItem } from "../api/types.ts";
-import { FALLBACK_ETERNUS_MIN_BADGE, findHero, itemNameMap, minBadgeForRank } from "./lookup.ts";
+import { findHero, itemNameMap, minBadgeForRank } from "./lookup.ts";
 
 export interface AppContext {
   api: DeadlockApiClient;
   heroes: Hero[];
   items: Map<number, UpgradeItem>;
   ranks: Rank[];
-  /** Lowest badge counted as "high level". Eternus 1 unless overridden. */
+  /** Lowest badge counted as "high level". Phantom 1 unless overridden. */
   minBadge: number;
   hero(query: string | number): Hero;
   itemName(id: number): string;
@@ -18,7 +18,7 @@ export interface AppContext {
 }
 
 export interface ContextOptions extends ClientOptions {
-  /** Rank to use as the floor, e.g. "Eternus" (default) or "Phantom" for more data. */
+  /** Rank to use as the floor: "Phantom" (default) or e.g. "Eternus" for top games only (much less data). */
   minRank?: string;
   /** Or give the badge directly (tier * 10 + subrank). Wins over minRank. */
   minBadge?: number;
@@ -28,6 +28,11 @@ export interface ContextOptions extends ClientOptions {
 
 const DAY_S = 24 * 60 * 60;
 
+/** Eternus alone has too few games per lane matchup for counters (tested Dec 2026), so default to Phantom+. */
+export const DEFAULT_MIN_RANK = "Phantom";
+/** Phantom is tier 9 in current data; used only if the ranks list can't be loaded. */
+const FALLBACK_PHANTOM_MIN_BADGE = 91;
+
 export async function createContext(options: ContextOptions = {}): Promise<AppContext> {
   const api = new DeadlockApiClient(options);
   const [heroes, items, ranks] = await Promise.all([
@@ -36,7 +41,7 @@ export async function createContext(options: ContextOptions = {}): Promise<AppCo
     getRanks(api).catch(() => [] as Rank[]),
   ]);
   const minBadge =
-    options.minBadge ?? minBadgeForRank(ranks, options.minRank ?? "Eternus") ?? FALLBACK_ETERNUS_MIN_BADGE;
+    options.minBadge ?? minBadgeForRank(ranks, options.minRank ?? DEFAULT_MIN_RANK) ?? FALLBACK_PHANTOM_MIN_BADGE;
   const days = options.days ?? 30;
   // Round to the hour: the API's edge cache keys on the exact timestamp.
   const since = Math.floor((Date.now() / 1000 - days * DAY_S) / 3600) * 3600;

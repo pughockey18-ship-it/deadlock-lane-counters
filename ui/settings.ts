@@ -3,7 +3,7 @@
 export interface Settings {
   /** Steam id in any format; only used for auto-detect. */
   steamId: string;
-  /** Rank floor by name, e.g. "Eternus". */
+  /** Rank floor by name. Default Phantom: Eternus alone has too few games per lane matchup (tested Dec 2026). */
   minRank: string;
   days: number;
   alwaysOnTop: boolean;
@@ -13,7 +13,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   steamId: "",
-  minRank: "Eternus",
+  minRank: "Phantom",
   days: 30,
   alwaysOnTop: false,
   lanePhaseOnly: false,

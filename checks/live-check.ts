@@ -21,7 +21,7 @@ import {
   getLatestBuild,
 } from "../src/api/endpoints.ts";
 import type { MatchFilters } from "../src/api/types.ts";
-import { createContext, type AppContext, type ContextOptions } from "../src/core/context.ts";
+import { createContext, DEFAULT_MIN_RANK, type AppContext, type ContextOptions } from "../src/core/context.ts";
 import { getLaneCounters } from "../src/core/laneCounters.ts";
 import { getTopBuilds } from "../src/core/builds.ts";
 import { detectMatch } from "../src/core/live.ts";
@@ -94,10 +94,11 @@ export async function runChecks(options: CheckOptions = {}): Promise<CheckResult
   if (!connected || !ctx) return results; // nothing else can work
   const c = ctx;
 
-  await run("Rank floor (Eternus badge)", async () => {
-    const eternus = c.ranks.find((r) => r.name.toLowerCase() === "eternus");
-    if (!eternus) throw new Warn(`"Eternus" not in /v1/assets/ranks; using fallback badge ${c.minBadge}`);
-    return `Eternus = tier ${eternus.tier}, so min_average_badge = ${c.minBadge}`;
+  await run("Rank floor", async () => {
+    const wanted = options.minRank ?? DEFAULT_MIN_RANK;
+    const rank = c.ranks.find((r) => r.name.toLowerCase() === wanted.toLowerCase());
+    if (!rank) throw new Warn(`"${wanted}" not in /v1/assets/ranks; using fallback badge ${c.minBadge}`);
+    return `${rank.name} = tier ${rank.tier}, so min_average_badge = ${c.minBadge}`;
   });
 
   const f: MatchFilters = c.filters();
