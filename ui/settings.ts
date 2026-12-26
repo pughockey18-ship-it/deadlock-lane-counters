@@ -9,6 +9,11 @@ export interface Settings {
   alwaysOnTop: boolean;
   lanePhaseOnly: boolean;
   lastHeroId?: number;
+  /** Seconds the overlay stays up after showing results. 0 = until Ctrl+Shift+D. */
+  overlaySeconds: number;
+  /** Where the overlay was last dragged to (physical pixels). */
+  overlayX?: number;
+  overlayY?: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   days: 30,
   alwaysOnTop: false,
   lanePhaseOnly: false,
+  overlaySeconds: 60,
 };
 
 const KEY = "lane-counters:settings:v1";
@@ -28,6 +34,18 @@ export function loadSettings(): Settings {
   } catch {
     return { ...DEFAULT_SETTINGS };
   }
+}
+
+/**
+ * Keeps an in-memory settings object in step with changes made in the other
+ * window (the main app and the overlay share local storage).
+ */
+export function syncSettingsAcrossWindows(settings: Settings, onChange?: () => void): void {
+  window.addEventListener("storage", (ev) => {
+    if (ev.key !== KEY) return;
+    Object.assign(settings, loadSettings());
+    onChange?.();
+  });
 }
 
 export function saveSettings(s: Settings): void {

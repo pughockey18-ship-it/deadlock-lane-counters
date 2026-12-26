@@ -7,7 +7,7 @@ import { detectMatch, type DetectedMatch } from "../src/core/live.ts";
 import { toAccountId } from "../src/core/lookup.ts";
 import type { Hero } from "../src/api/types.ts";
 import { h, icon, mmss, pct, signed } from "./dom.ts";
-import { loadSettings, saveSettings, type Settings } from "./settings.ts";
+import { loadSettings, saveSettings, syncSettingsAcrossWindows, type Settings } from "./settings.ts";
 
 /* ------------------------------- state ------------------------------- */
 
@@ -15,6 +15,11 @@ type Tab = "counters" | "builds" | "settings";
 type Load<T> = { state: "idle" } | { state: "loading" } | { state: "error"; message: string } | { state: "done"; value: T };
 
 const settings: Settings = loadSettings();
+// The overlay window can change the hero; keep this window's copy current.
+syncSettingsAcrossWindows(settings, () => {
+  if (settings.lastHeroId !== undefined && settings.lastHeroId !== heroId) heroId = settings.lastHeroId;
+  render();
+});
 let tab: Tab = "counters";
 let heroId: number | undefined = settings.lastHeroId;
 let opponents: number[] = [];
@@ -422,6 +427,17 @@ function settingsView() {
   rankSelect.addEventListener("change", () => ((settings.minRank = rankSelect.value), changed()));
   const daysSelect = h("select", {}, ...[7, 14, 30, 60].map((d) => h("option", { value: d, ...(d === settings.days ? { selected: true } : {}) }, `${d} days`)));
   daysSelect.addEventListener("change", () => ((settings.days = Number(daysSelect.value)), changed()));
+  const overlaySelect = h(
+    "select",
+    {},
+    ...[30, 60, 90, 120, 0].map((sec) =>
+      h("option", { value: sec, ...(sec === settings.overlaySeconds ? { selected: true } : {}) }, sec === 0 ? "Until I press the hotkey" : `${sec} seconds`),
+    ),
+  );
+  overlaySelect.addEventListener("change", () => {
+    settings.overlaySeconds = Number(overlaySelect.value);
+    saveSettings(settings);
+  });
 
   return h(
     "main",
@@ -438,8 +454,16 @@ function settingsView() {
     h(
       "section",
       { class: "card" },
-      h("div", { class: "label" }, "Hotkey"),
-      h("p", {}, h("kbd", {}, "Ctrl"), " + ", h("kbd", {}, "Shift"), " + ", h("kbd", {}, "D"), " shows or hides this window. Closing the window keeps it in the tray. Use borderless windowed in Deadlock to see it over the game."),
+      h("div", { class: "label" }, "In-game overlay"),
+      h(
+        "p",
+        {},
+        "Press ", h("kbd", {}, "Ctrl"), " + ", h("kbd", {}, "Shift"), " + ", h("kbd", {}, "D"),
+        " in a match, type your lane opponents (Enter after each, Enter again to show counters). The overlay then lets clicks through to the game and hides itself.",
+      ),
+      h("p", { class: "hint" }, "Deadlock must be in borderless windowed mode for the overlay to show over it. Drag the overlay's top bar to move it."),
+      h("label", { class: "inline-field" }, "Overlay hides after", overlaySelect),
+      h("p", { class: "hint" }, "Closing this window keeps the app running in the tray."),
     ),
     h("p", { class: "footnote" }, "Match data from deadlock-api.com, a community project. Not affiliated with or endorsed by Valve."),
   );

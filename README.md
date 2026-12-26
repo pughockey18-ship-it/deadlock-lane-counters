@@ -5,7 +5,20 @@ A small Windows desktop app that shows **what high-rank players buy against your
 - **Counters tab**: pick your hero and your lane opponent(s) and see counter buys and underrated items.
 - **Builds tab**: top published in-game builds for your hero, ranked by win rate at your chosen rank.
 - **Settings**: Steam ID for auto-detect, rank floor (default **Phantom+**), how many days of matches to use.
-- **Ctrl+Shift+D** shows or hides the window from anywhere. Closing the window keeps it in the tray. Use **Quit** in the tray menu to exit.
+- **In-game overlay (Ctrl+Shift+D)**: no alt-tabbing. See below.
+- Left-click the tray icon to open the full app. Closing a window keeps the app in the tray. Use **Quit** in the tray menu to exit.
+
+## In-game overlay
+
+1. In Deadlock, set the display mode to **borderless windowed**. Windows can't draw anything over exclusive fullscreen.
+2. When the match starts, press **Ctrl+Shift+D**. A small panel appears and takes the keyboard.
+3. Type your lane opponent and press **Enter**. Add a second one the same way if it's a duo lane. If auto-detect found your match, press **1–6** to pick from the enemy team instead.
+4. Press **Enter** on the empty box to show the counter items.
+5. The panel then lets mouse clicks pass through to the game, gives the game the keyboard back, and hides itself after 60 seconds (change this in Settings), or sooner if you press Ctrl+Shift+D.
+
+Other keys: **Tab** switches to setting your own hero, **Backspace** removes the last opponent, and **Esc** closes the panel. Drag the panel's top bar to move it, and it remembers the spot.
+
+The overlay is an ordinary window that stays on top. It doesn't hook into or read anything from the game.
 
 Data comes from the community-run [Deadlock API](https://api.deadlock-api.com/docs). It isn't made or endorsed by Valve. The app never touches the game or your Steam account.
 
@@ -43,7 +56,7 @@ npm install
 |---|---|
 | `npm run check` | **Do this first.** Checks every API call the app makes against the real API and prints ✓ / ! / ✗ for each |
 | `npm run app` | Opens the app in development mode (the first run compiles Rust, which takes a few minutes) |
-| `npm run app:build` | Builds the installer: `src-tauri\target\release\bundle\nsis\Lane Counters_0.1.0_x64-setup.exe` |
+| `npm run app:build` | Builds the installer: `src-tauri\target\release\bundle\nsis\Lane Counters_0.2.0_x64-setup.exe` |
 | `npm test` | Offline tests with fake data |
 | `npm run cli -- counters Infernus Seven` | The same data as a text table in the terminal |
 
