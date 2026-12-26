@@ -1,6 +1,6 @@
 {
   "name": "deadlock-lane-counters",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Lane counter items and top in-game builds for Deadlock, from Eternus-rank match data (deadlock-api.com).",
   "type": "module",
@@ -26,6 +26,8 @@
     "vite": "^6.4.6"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.13.0"
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1"
   }
 }

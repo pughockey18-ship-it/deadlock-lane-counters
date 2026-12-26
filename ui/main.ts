@@ -157,6 +157,35 @@ async function applyAlwaysOnTop() {
   }
 }
 
+/* ------------------------------ updates ------------------------------ */
+
+let updateStatus = "";
+let appVersion = "";
+
+/**
+ * At startup: if GitHub has a newer signed release, download and install it,
+ * then restart. Fails quietly (offline, GitHub down) and tries again next launch.
+ */
+async function checkForUpdates() {
+  if (!inTauri) return;
+  try {
+    const { getVersion } = await import("@tauri-apps/api/app");
+    appVersion = await getVersion();
+    const { check } = await import("@tauri-apps/plugin-updater");
+    const update = await check();
+    if (!update) return;
+    updateStatus = `Updating to v${update.version}…`;
+    render();
+    await update.downloadAndInstall();
+    const { relaunch } = await import("@tauri-apps/plugin-process");
+    await relaunch();
+  } catch (e) {
+    console.warn("Update check failed", e);
+    updateStatus = "";
+    render();
+  }
+}
+
 /* ------------------------------ render ------------------------------ */
 
 const root = document.getElementById("app")!;
@@ -466,6 +495,7 @@ function settingsView() {
       h("p", { class: "hint" }, "Closing this window keeps the app running in the tray."),
     ),
     h("p", { class: "footnote" }, "Match data from deadlock-api.com, a community project. Not affiliated with or endorsed by Valve."),
+    appVersion ? h("p", { class: "footnote" }, `Version ${appVersion}. New versions install automatically when the app starts.`) : null,
   );
 }
 
@@ -530,7 +560,12 @@ function render() {
           : tab === "builds"
             ? buildsView()
             : settingsView();
-  root.replaceChildren(header(), view, ...(picker ? [pickerView()!] : []));
+  root.replaceChildren(
+    header(),
+    ...(updateStatus ? [h("div", { class: "update-bar" }, updateStatus)] : []),
+    view,
+    ...(picker ? [pickerView()!] : []),
+  );
   const main = document.querySelector("main");
   if (main) main.scrollTop = scroll;
 }
@@ -550,3 +585,4 @@ async function boot() {
 
 void applyAlwaysOnTop();
 void boot();
+void checkForUpdates();

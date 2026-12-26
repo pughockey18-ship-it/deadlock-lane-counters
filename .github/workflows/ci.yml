@@ -100,7 +100,8 @@ jobs:
         with:
           workspaces: "src-tauri -> target"
       - run: npm ci
-      - run: npm run app:build
+      # No signing key here (and none on pull requests), so skip the update files.
+      - run: npm run app:build -- --config src-tauri/tauri.ci.conf.json
       - uses: actions/upload-artifact@v4
         with:
           name: lane-counters-windows-installer

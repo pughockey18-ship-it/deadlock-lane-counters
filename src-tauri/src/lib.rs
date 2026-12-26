@@ -154,6 +154,9 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(OverlayFocus::default())
+        // Updates: checked from the UI at startup, signed with the repo's key.
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {

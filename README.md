@@ -26,6 +26,8 @@ Data comes from the community-run [Deadlock API](https://api.deadlock-api.com/do
 
 Get the latest `-setup.exe` from the **Releases** page and run it. Nothing else needs installing. The installer isn't code-signed, so Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.
 
+From v0.3.0 on, the app **updates itself**. Each time it starts, it checks the Releases page, and if there's a newer version it downloads and installs it, then restarts. Updates are signed with a private key kept only in the repository's secrets (`TAURI_SIGNING_PRIVATE_KEY`), so the app only accepts updates from this repository. If you're on v0.2.0 or older, install v0.3.0 once by hand.
+
 ## How it's built and checked
 
 GitHub Actions does the work, so no build tools are needed on your PC:
