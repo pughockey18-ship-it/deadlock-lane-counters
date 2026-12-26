@@ -1,29 +1,21 @@
 # Lane Counters (Deadlock)
 
-A small Windows desktop app that shows **what high-rank players buy against your lane opponent**, plus the best-performing in-game builds for your hero.
+A small Windows desktop app that shows **what high-rank players buy against your lane opponent**, plus the **top 3 in-game builds** for your hero, on one screen.
 
-- **Counters tab**: pick your hero and your lane opponent(s) and see counter buys and underrated items.
-- **Builds tab**: top published in-game builds for your hero, ranked by win rate at your chosen rank.
-- **Settings**: Steam ID for auto-detect, rank floor (default **Phantom+**), how many days of matches to use.
-- **In-game panel (Ctrl+Tab)**: one key in, the same key back. See below.
-- Left-click the tray icon to open the full app. Closing a window keeps the app in the tray. Use **Quit** in the tray menu to exit.
+- **Lane opponents** (top): type a hero and press Enter. Add a second one for a duo lane.
+- **Counter items**: what Phantom+ players buy more often against that lane, plus underrated items that win more there.
+- **Top builds**: the 3 best-performing published builds for your hero, with their items. Search the name in the game's Public builds tab to use one.
+- Your hero is in the top left (click to change). ⚙ opens Settings (rank floor, days of data, Steam ID for auto-detect).
 
-## In-game panel (Ctrl+Tab)
+## In a match: Ctrl+Tab
 
-1. When the match starts, press **Ctrl+Tab**. A small panel opens and takes the keyboard.
-2. Type your lane opponent and press **Enter**. Add a second one the same way if it's a duo lane. If auto-detect found your match, press **1–6** to pick from the enemy team instead.
-3. Press **Enter** on the empty box to show the counter items.
+1. Press **Ctrl+Tab**. The app comes to the front with the search box ready.
+2. Type your lane opponent and press **Enter**. The counters appear right away.
+3. Press **Ctrl+Tab** again (or **Esc**) to go straight back into the game. If Deadlock is in exclusive fullscreen, the app restores it for you.
 
-What happens next depends on Deadlock's **Window Mode** (detected automatically):
+Ctrl+Tab only belongs to the app while a fullscreen window (the game) or the app itself is in front, so it still switches tabs in your browser. **Ctrl+Shift+D** does the same thing and always works, as a backup. If you summon the app more than 10 minutes after last time, it clears the old opponents (probably a new match). **Backspace** removes the last opponent.
 
-- **Fullscreen** (best performance): Windows can't draw anything over an exclusive-fullscreen game, so the game minimizes while the panel is open. The counters stay up until you press **Ctrl+Tab** (or Enter or Esc), which restores Deadlock and puts you back in.
-- **Borderless Window**: the panel floats over the game. After the counters show, it lets mouse clicks pass through, gives the game the keyboard back, and hides itself after 60 seconds (change this in Settings).
-
-Ctrl+Tab only belongs to the app while a fullscreen window (the game) or the panel is in front, so it still switches tabs in your browser. **Ctrl+Shift+D** does the same thing and always works, as a backup.
-
-Other keys: **Tab** switches to setting your own hero, **Backspace** removes the last opponent, and **Esc** closes the panel. Drag the panel's top bar to move it, and it remembers the spot.
-
-The panel is an ordinary window. It doesn't hook into or read anything from the game.
+The app is an ordinary window. It doesn't hook into or read anything from the game.
 
 ## Download
 
@@ -105,7 +97,7 @@ Not verified yet: whether the in-game search accepts a build id directly, or onl
 
 ```
 ui/                    The app window (TypeScript + CSS, no framework)
-src-tauri/             Native shell (Rust): windows, tray icon, Ctrl+Tab and Ctrl+Shift+D hotkeys, fullscreen detection
+src-tauri/             Native shell (Rust): window, tray icon, Ctrl+Tab and Ctrl+Shift+D hotkeys, returning to the game
 ```
 
 ```

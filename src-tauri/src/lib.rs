@@ -1,19 +1,12 @@
-// The native side is deliberately small: two windows, a tray icon and the
+// The native side is deliberately small: one window, a tray icon and the
 // hotkeys. All data work happens in the web UI (TypeScript), which calls the
-// Deadlock API directly. Nothing here touches the game: the overlay is an
-// ordinary window, and the hotkey only looks at which window is in front.
+// Deadlock API directly. Nothing here touches the game: the hotkey only looks at
+// which window is in front.
 //
-// Windows:
-//   main    - the full app (counters, builds, settings). Opened from the tray.
-//   overlay - small panel for in-game use. Ctrl+Tab (or Ctrl+Shift+D) opens it.
-//
-// Two ways it behaves, picked automatically:
-//   borderless game  - the panel floats over the game; after the counters show
-//                      it lets clicks through, gives the game the keyboard back
-//                      and hides itself after a timer.
-//   exclusive fullscreen - the game minimizes when the panel opens (Windows
-//                      can't draw over it). The counters stay up until Ctrl+Tab,
-//                      Esc or Enter, which restores the game and puts it in front.
+// Ctrl+Tab (or Ctrl+Shift+D) in a match brings the app to the front and
+// remembers the game. Pressing it again (or Esc in the app) hides the app and
+// puts the game back in front, un-minimizing it first if it was in exclusive
+// fullscreen (Windows minimizes those when they lose focus).
 //
 // Ctrl+Tab is only switched on while a fullscreen window (the game) or this
 // app is in front, so it keeps switching tabs in browsers. Ctrl+Shift+D always works.
@@ -23,14 +16,13 @@ use std::sync::Mutex;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    AppHandle, Emitter, Manager, PhysicalPosition, WebviewWindow, WindowEvent,
+    AppHandle, Emitter, Manager, WindowEvent,
 };
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
 
-/// The window that had focus (normally the game) when the overlay was opened,
-/// so focus can be handed back once you've picked your opponents.
+/// The window that was in front (normally the game) when the hotkey opened the app.
 #[derive(Default)]
-struct OverlayFocus(Mutex<Option<isize>>);
+struct PreviousWindow(Mutex<Option<isize>>);
 
 #[cfg(windows)]
 mod foreground {
@@ -48,11 +40,6 @@ mod foreground {
         } else {
             Some(hwnd as isize)
         }
-    }
-
-    /// True if the window is minimized (an exclusive-fullscreen game minimizes when it loses focus).
-    pub fn is_minimized(hwnd: isize) -> bool {
-        unsafe { IsIconic(hwnd as HWND) != 0 }
     }
 
     /// Bring a window back to the front, un-minimizing it first if needed.
@@ -115,89 +102,31 @@ mod foreground {
     pub fn current() -> Option<isize> {
         None
     }
-    pub fn is_minimized(_hwnd: isize) -> bool {
-        false
-    }
     pub fn restore(_hwnd: isize) {}
     pub fn tab_hotkey_wanted() -> bool {
         false
     }
 }
 
-fn overlay(app: &AppHandle) -> Option<WebviewWindow> {
-    app.get_webview_window("overlay")
-}
-
-fn restore_previous_focus(app: &AppHandle) {
-    if let Some(state) = app.try_state::<OverlayFocus>() {
-        if let Some(hwnd) = state.0.lock().ok().and_then(|g| *g) {
-            foreground::restore(hwnd);
-        }
-    }
-}
-
-/// Show the overlay ready for typing (it takes keyboard focus).
-fn open_overlay_for_picking(app: &AppHandle) {
-    let Some(window) = overlay(app) else { return };
-    if let Some(state) = app.try_state::<OverlayFocus>() {
+fn remember_previous(app: &AppHandle, hwnd: Option<isize>) {
+    if let Some(state) = app.try_state::<PreviousWindow>() {
         if let Ok(mut prev) = state.0.lock() {
-            *prev = foreground::current();
+            *prev = hwnd;
         }
     }
-    let _ = window.set_ignore_cursor_events(false);
-    let _ = window.set_focusable(true);
-    let _ = window.show();
-    let _ = window.set_always_on_top(true);
-    let _ = window.set_focus();
-    let _ = app.emit_to("overlay", "overlay:pick", ());
 }
 
-fn previous_window(app: &AppHandle) -> Option<isize> {
-    app.try_state::<OverlayFocus>().and_then(|state| state.0.lock().ok().and_then(|g| *g))
+fn take_previous(app: &AppHandle) -> Option<isize> {
+    app.try_state::<PreviousWindow>().and_then(|state| state.0.lock().ok().and_then(|mut g| g.take()))
 }
 
-/// Results are showing. Borderless game: let clicks through and give the game
-/// focus back; returns "borderless". Exclusive fullscreen (the game minimized):
-/// keep the panel up so the counters can be read; returns "fullscreen".
-#[tauri::command]
-fn overlay_passive(app: AppHandle) -> &'static str {
-    if previous_window(&app).map(foreground::is_minimized).unwrap_or(false) {
-        return "fullscreen";
-    }
-    if let Some(window) = overlay(&app) {
-        let _ = window.set_focusable(false);
-        let _ = window.set_ignore_cursor_events(true);
-    }
-    restore_previous_focus(&app);
-    "borderless"
+fn main_is_in_front(app: &AppHandle) -> bool {
+    app.get_webview_window("main")
+        .map(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false) && w.is_focused().unwrap_or(false))
+        .unwrap_or(false)
 }
 
-/// Hide the overlay and give focus back to whatever had it before.
-#[tauri::command]
-fn overlay_hide(app: AppHandle) {
-    if let Some(window) = overlay(&app) {
-        let _ = window.hide();
-        let _ = window.set_ignore_cursor_events(false);
-    }
-    restore_previous_focus(&app);
-}
-
-/// Open the full app window (settings, builds).
-#[tauri::command]
-fn open_main_window(app: AppHandle) {
-    show_main_window(&app);
-}
-
-fn toggle_overlay(app: &AppHandle) {
-    let visible = overlay(app).map(|w| w.is_visible().unwrap_or(false)).unwrap_or(false);
-    if visible {
-        overlay_hide(app.clone());
-    } else {
-        open_overlay_for_picking(app);
-    }
-}
-
-fn show_main_window(app: &AppHandle) {
+fn show_main(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         let _ = window.show();
         let _ = window.unminimize();
@@ -205,27 +134,37 @@ fn show_main_window(app: &AppHandle) {
     }
 }
 
-fn toggle_main_window(app: &AppHandle) {
+/// Hide the app and put the game (or whatever was in front) back.
+#[tauri::command]
+fn back_to_game(app: AppHandle) {
+    if let Some(window) = app.get_webview_window("main") {
+        let _ = window.hide();
+    }
+    if let Some(hwnd) = take_previous(&app) {
+        foreground::restore(hwnd);
+    }
+}
+
+/// Hotkey: in a match, bring the app up (remembering the game); press again to go back.
+fn hotkey_toggle(app: &AppHandle) {
+    if main_is_in_front(app) {
+        back_to_game(app.clone());
+    } else {
+        remember_previous(app, foreground::current());
+        show_main(app);
+        let _ = app.emit_to("main", "app:summoned", ());
+    }
+}
+
+/// Tray click: just show or hide the window (no game to return to).
+fn tray_toggle(app: &AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
         if window.is_visible().unwrap_or(false) && !window.is_minimized().unwrap_or(false) {
             let _ = window.hide();
         } else {
-            show_main_window(app);
+            remember_previous(app, None);
+            show_main(app);
         }
-    }
-}
-
-/// Default overlay spot: right edge, about a quarter of the way down. The UI
-/// moves it to wherever you last dragged it.
-fn place_overlay(window: &WebviewWindow) {
-    if let Ok(Some(monitor)) = window.primary_monitor() {
-        let scale = monitor.scale_factor();
-        let size = monitor.size();
-        let origin = monitor.position();
-        let width = (360.0 * scale) as i32;
-        let x = origin.x + size.width as i32 - width - (24.0 * scale) as i32;
-        let y = origin.y + (size.height as f64 * 0.22) as i32;
-        let _ = window.set_position(PhysicalPosition::new(x, y));
     }
 }
 
@@ -251,49 +190,46 @@ fn watch_tab_hotkey(app: AppHandle, key: Shortcut) {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    // Ctrl+Tab: in and out of the overlay while gaming (switched on only when needed).
+    // Ctrl+Tab: in and out of the app while gaming (switched on only when needed).
     // Ctrl+Shift+D: same, always on, as a backup.
     let tab_key = Shortcut::new(Some(Modifiers::CONTROL), Code::Tab);
-    let toggle_key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyD);
+    let backup_key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::KeyD);
 
     tauri::Builder::default()
-        .manage(OverlayFocus::default())
+        .manage(PreviousWindow::default())
         // Updates: checked from the UI at startup, signed with the repo's key.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
-                    if (shortcut == &toggle_key || shortcut == &tab_key) && event.state() == ShortcutState::Pressed {
-                        toggle_overlay(app);
+                    if (shortcut == &tab_key || shortcut == &backup_key) && event.state() == ShortcutState::Pressed {
+                        hotkey_toggle(app);
                     }
                 })
                 .build(),
         )
-        .invoke_handler(tauri::generate_handler![overlay_passive, overlay_hide, open_main_window])
+        .invoke_handler(tauri::generate_handler![back_to_game])
         .setup(move |app| {
-            // If another program already owns the hotkey, keep running without it.
-            if let Err(err) = app.global_shortcut().register(toggle_key) {
+            // If another program already owns the backup hotkey, keep running without it.
+            if let Err(err) = app.global_shortcut().register(backup_key) {
                 eprintln!("Ctrl+Shift+D is unavailable: {err}");
             }
             watch_tab_hotkey(app.handle().clone(), tab_key);
 
-            if let Some(window) = app.get_webview_window("overlay") {
-                place_overlay(&window);
-            }
-
-            let open = MenuItem::with_id(app, "open", "Open Lane Counters", true, None::<&str>)?;
-            let overlay_item = MenuItem::with_id(app, "overlay", "Overlay   (Ctrl+Tab)", true, None::<&str>)?;
+            let open = MenuItem::with_id(app, "open", "Open Lane Counters   (Ctrl+Tab in game)", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&open, &overlay_item, &quit])?;
+            let menu = Menu::with_items(app, &[&open, &quit])?;
 
             let mut tray = TrayIconBuilder::with_id("main")
-                .tooltip("Lane Counters  (Ctrl+Tab in game for the overlay)")
+                .tooltip("Lane Counters  (Ctrl+Tab in game)")
                 .menu(&menu)
                 .show_menu_on_left_click(false)
                 .on_menu_event(|app, event| match event.id.as_ref() {
-                    "open" => show_main_window(app),
-                    "overlay" => open_overlay_for_picking(app),
+                    "open" => {
+                        remember_previous(app, None);
+                        show_main(app);
+                    }
                     "quit" => app.exit(0),
                     _ => {}
                 })
@@ -304,7 +240,7 @@ pub fn run() {
                         ..
                     } = event
                     {
-                        toggle_main_window(tray.app_handle());
+                        tray_toggle(tray.app_handle());
                     }
                 });
             if let Some(icon) = app.default_window_icon() {
@@ -313,7 +249,7 @@ pub fn run() {
             tray.build(app)?;
             Ok(())
         })
-        // Closing either window hides it; "Quit" in the tray menu exits.
+        // Closing the window hides it to the tray; "Quit" in the tray menu exits.
         .on_window_event(|window, event| {
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();

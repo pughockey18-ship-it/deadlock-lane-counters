@@ -1,6 +1,6 @@
 [package]
 name = "lane-counters"
-version = "0.4.0"
+version = "0.5.0"
 description = "Lane counter items for Deadlock"
 edition = "2021"
 

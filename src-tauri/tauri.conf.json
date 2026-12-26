@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Lane Counters",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "identifier": "dev.lanecounters.app",
   "build": {
     "frontendDist": "../dist",
@@ -14,27 +14,12 @@
       {
         "label": "main",
         "title": "Lane Counters",
-        "width": 460,
-        "height": 740,
+        "width": 480,
+        "height": 860,
         "minWidth": 380,
-        "minHeight": 480,
+        "minHeight": 520,
         "resizable": true,
         "center": true
-      },
-      {
-        "label": "overlay",
-        "url": "overlay.html",
-        "title": "Lane Counters overlay",
-        "width": 360,
-        "height": 480,
-        "resizable": false,
-        "decorations": false,
-        "transparent": true,
-        "shadow": false,
-        "alwaysOnTop": true,
-        "skipTaskbar": true,
-        "visible": false,
-        "focus": false
       }
     ],
     "security": {
