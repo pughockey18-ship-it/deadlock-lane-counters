@@ -1,0 +1,41 @@
+# Pushing a version tag (for example v0.1.0) builds the Windows installer and
+# publishes it on the repository's Releases page, where anyone can download it.
+
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and publish the Windows installer
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+      - run: npm ci
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: ${{ github.ref_name }}
+          releaseName: "Lane Counters ${{ github.ref_name }}"
+          releaseBody: |
+            Windows installer for Lane Counters.
+
+            Download the `-setup.exe` below and run it. The installer isn't code-signed, so Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.
+
+            Match data comes from deadlock-api.com, a community project. Not affiliated with or endorsed by Valve.
+          releaseDraft: false
+          prerelease: false

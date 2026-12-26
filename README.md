@@ -1,0 +1,112 @@
+# Lane Counters (Deadlock)
+
+A small Windows desktop app that shows **what high-rank players buy against your lane opponent**, plus the best-performing in-game builds for your hero.
+
+- **Counters tab**: pick your hero and your lane opponent(s) and see counter buys and underrated items.
+- **Builds tab**: top published in-game builds for your hero, ranked by win rate at your chosen rank.
+- **Settings**: Steam ID for auto-detect, rank floor, how many days of matches to use.
+- **Ctrl+Shift+D** shows or hides the window from anywhere. Closing the window keeps it in the tray. Use **Quit** in the tray menu to exit.
+
+Data comes from the community-run [Deadlock API](https://api.deadlock-api.com/docs). It isn't made or endorsed by Valve. The app never touches the game or your Steam account.
+
+## Download
+
+Get the latest `-setup.exe` from the **Releases** page and run it. Nothing else needs installing. The installer isn't code-signed, so Windows may show "Windows protected your PC": click **More info**, then **Run anyway**.
+
+## How it's built and checked
+
+GitHub Actions does the work, so no build tools are needed on your PC:
+
+- **CI** runs on every push and every Monday. It runs the offline tests, runs the **live API check** against the real Deadlock API (results show in each run's summary), and builds the Windows installer.
+- **Release** runs when a version tag like `v0.1.0` is pushed. It builds the installer and publishes it on the Releases page.
+
+## Building it yourself (optional)
+
+Only needed if you want to change the code and run it locally.
+
+### One-time setup on Windows
+
+1. **Node.js LTS** (20 or newer): https://nodejs.org
+2. **Rust**: https://rustup.rs. Run the installer and accept the defaults.
+3. **Microsoft C++ Build Tools**: the Rust installer offers to install these. If it doesn't, get "Build Tools for Visual Studio" and tick **Desktop development with C++**.
+4. **WebView2**: already included in Windows 10 and 11.
+
+Then open a terminal in this folder and run:
+
+```
+npm install
+```
+
+### Running
+
+| Command | What it does |
+|---|---|
+| `npm run check` | **Do this first.** Checks every API call the app makes against the real API and prints ✓ / ! / ✗ for each |
+| `npm run app` | Opens the app in development mode (the first run compiles Rust, which takes a few minutes) |
+| `npm run app:build` | Builds the installer: `src-tauri\target\release\bundle\nsis\Lane Counters_0.1.0_x64-setup.exe` |
+| `npm test` | Offline tests with fake data |
+| `npm run cli -- counters Infernus Seven` | The same data as a text table in the terminal |
+
+Testing just the interface: `npm run dev`, then open http://localhost:1420/?mock in a browser. That uses **fake** data, so no internet is needed.
+
+The live check also takes options:
+
+```
+npm run check -- --hero Infernus --opponent Seven --days 30
+npm run check -- --steam 7656119XXXXXXXXXX
+```
+
+CLI options: `--rank Phantom`, `--days 60`, `--min 40`, `--limit 5`, `--lane-phase`, `--json`.
+
+## How the counter numbers work
+
+For your hero at Eternus+, each item is compared in two groups of matches:
+
+- **baseline**: all of your hero's matches
+- **vs lane**: matches where that opponent was in your lane
+
+From that, the tool reports:
+
+- **Lift**: how many percentage points more often top players buy the item against this lane. This is the main signal. It shows what top players change, and it isn't skewed the way win rate is (players who are already winning can afford more items).
+- **Δ win**: the item's win rate against this lane minus its usual win rate. A `?` means the difference could be noise.
+
+The output has two lists:
+
+- **Counter buys**: items with a lift clearly above noise.
+- **Underrated**: items that win clearly more against this lane even though top players don't buy them more.
+
+With duo lanes, give both opponents. Each one is analyzed on its own and the results are combined.
+
+## "Importing" builds
+
+`builds` lists the best-performing published builds with their name, author and id. To use one, find it in the game's build browser (Public tab) and favorite it. The app never logs into Steam or writes to the game.
+
+Not verified yet: whether the in-game search accepts a build id directly, or only a name.
+
+## Files
+
+```
+ui/                    The app window (TypeScript + CSS, no framework)
+src-tauri/             Native shell (Rust): window, tray icon, Ctrl+Shift+D hotkey
+```
+
+```
+src/api/client.ts      HTTP client: retries, timeouts, caching, readable errors
+src/api/endpoints.ts   One function per API endpoint (parameter names match the API spec)
+src/api/types.ts       Response types
+src/core/context.ts    Loads heroes/items/ranks once, sets default filters (Eternus, ranked, 30 days)
+src/core/laneCounters.ts  Counter-item analysis
+src/core/builds.ts     Top in-game builds
+src/core/live.ts       Live match detection
+src/core/lookup.ts     Hero name matching, Steam id conversion, rank badges
+src/core/stats.ts      Wilson intervals, two-proportion z test
+src/cli.ts             Command-line tool
+checks/live-check.ts   Live check against the real API
+test/                  Offline tests (including tests of the live check itself)
+```
+
+## Known limits
+
+- Live match detection only sees the top ~200 games being played, and it doesn't include lanes. You pick your lane opponents from the enemy team.
+- At Eternus, rare matchups can have small samples. Use `--rank` or `--days` to widen them.
+- `item-wpa-stats` and `lane-matchup-stats` are marked experimental by the API. The check script tests them, but the app doesn't rely on them yet.
